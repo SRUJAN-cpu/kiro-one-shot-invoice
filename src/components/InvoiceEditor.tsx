@@ -1,62 +1,70 @@
 import { useState } from 'react'
 import ItemRow from './ItemRow'
-import { DEFAULT_CURRENCY } from '../config'
-
-interface InvoiceItem {
-  description: string
-  quantity: number
-  rate: number
-}
-
-interface InvoiceData {
-  businessName: string
-  clientName: string
-  invoiceNumber: string
-  date: string
-  items: InvoiceItem[]
-}
+import { InvoiceData, InvoiceItem } from '../types'
+import { formatCurrency } from '../utils/format'
 
 interface InvoiceEditorProps {
+  businessName: string
+  setBusinessName: (value: string) => void
+  clientName: string
+  setClientName: (value: string) => void
+  invoiceNumber: string
+  setInvoiceNumber: (value: string) => void
+  date: string
+  setDate: (value: string) => void
+  items: InvoiceItem[]
+  addItem: () => void
+  removeItem: (id: string) => void
+  updateItem: (id: string, field: keyof InvoiceItem, value: string | number) => void
+  calculateTotal: () => number
+  validate: () => { field: string; message: string }[]
+  isValid: boolean
   onPreview: (data: InvoiceData) => void
   onDownload: (data: InvoiceData) => void
+  invoiceData: InvoiceData
 }
 
-function InvoiceEditor({ onPreview, onDownload }: InvoiceEditorProps) {
-  const [businessName, setBusinessName] = useState('')
-  const [clientName, setClientName] = useState('')
-  const [invoiceNumber, setInvoiceNumber] = useState(`INV-${Date.now().toString().slice(-6)}`)
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
-  const [items, setItems] = useState<InvoiceItem[]>([
-    { description: '', quantity: 0, rate: 0 }
-  ])
+function InvoiceEditor({
+  businessName,
+  setBusinessName,
+  clientName,
+  setClientName,
+  invoiceNumber,
+  setInvoiceNumber,
+  date,
+  setDate,
+  items,
+  addItem,
+  removeItem,
+  updateItem,
+  calculateTotal,
+  validate,
+  isValid,
+  onPreview,
+  onDownload,
+  invoiceData
+}: InvoiceEditorProps) {
+  const [errors, setErrors] = useState<{ field: string; message: string }[]>([])
 
-  const handleItemChange = (index: number, field: string, value: string | number) => {
-    const newItems = [...items]
-    newItems[index] = { ...newItems[index], [field]: value }
-    setItems(newItems)
-  }
-
-  const handleAddItem = () => {
-    setItems([...items, { description: '', quantity: 0, rate: 0 }])
-  }
-
-  const handleRemoveItem = (index: number) => {
-    if (items.length > 1) {
-      setItems(items.filter((_, i) => i !== index))
+  const handlePreview = () => {
+    const validationErrors = validate()
+    setErrors(validationErrors)
+    if (validationErrors.length === 0) {
+      onPreview(invoiceData)
     }
   }
 
-  const calculateTotal = () => {
-    return items.reduce((sum, item) => sum + (item.quantity * item.rate), 0)
+  const handleDownload = () => {
+    const validationErrors = validate()
+    setErrors(validationErrors)
+    if (validationErrors.length === 0) {
+      onDownload(invoiceData)
+    }
   }
 
-  const getInvoiceData = (): InvoiceData => ({
-    businessName,
-    clientName,
-    invoiceNumber,
-    date,
-    items
-  })
+  const getFieldError = (field: string) => {
+    return errors.find(e => e.field === field)?.message
+  }
 
   return (
     <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 lg:p-8">
@@ -67,30 +75,52 @@ function InvoiceEditor({ onPreview, onDownload }: InvoiceEditorProps) {
       <div className="space-y-4 mb-6">
         <div>
           <label htmlFor="businessName" className="block text-sm font-medium text-gray-700 mb-1">
-            Your Business Name
+            Your Business Name <span className="text-red-500">*</span>
           </label>
           <input
             id="businessName"
             type="text"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+              getFieldError('businessName') 
+                ? 'border-red-500 focus:ring-red-500' 
+                : 'border-gray-300 focus:ring-blue-500'
+            }`}
             placeholder="Enter your business name"
+            aria-invalid={!!getFieldError('businessName')}
+            aria-describedby={getFieldError('businessName') ? 'businessName-error' : undefined}
           />
+          {getFieldError('businessName') && (
+            <p id="businessName-error" className="mt-1 text-sm text-red-600">
+              {getFieldError('businessName')}
+            </p>
+          )}
         </div>
 
         <div>
           <label htmlFor="clientName" className="block text-sm font-medium text-gray-700 mb-1">
-            Client Name
+            Client Name <span className="text-red-500">*</span>
           </label>
           <input
             id="clientName"
             type="text"
             value={clientName}
             onChange={(e) => setClientName(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+              getFieldError('clientName') 
+                ? 'border-red-500 focus:ring-red-500' 
+                : 'border-gray-300 focus:ring-blue-500'
+            }`}
             placeholder="Enter client name"
+            aria-invalid={!!getFieldError('clientName')}
+            aria-describedby={getFieldError('clientName') ? 'clientName-error' : undefined}
           />
+          {getFieldError('clientName') && (
+            <p id="clientName-error" className="mt-1 text-sm text-red-600">
+              {getFieldError('clientName')}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -134,17 +164,20 @@ function InvoiceEditor({ onPreview, onDownload }: InvoiceEditorProps) {
 
         {items.map((item, index) => (
           <ItemRow
-            key={index}
+            key={item.id}
             item={item}
             index={index}
-            onChange={handleItemChange}
-            onRemove={handleRemoveItem}
+            onChange={(id, field, value) => updateItem(id, field, value)}
+            onRemove={(id) => removeItem(id)}
+            error={getFieldError(`item-${index}-description`) || 
+                   getFieldError(`item-${index}-quantity`) || 
+                   getFieldError(`item-${index}-rate`)}
           />
         ))}
 
         <button
           type="button"
-          onClick={handleAddItem}
+          onClick={addItem}
           className="mt-3 px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           + Add Item
@@ -155,23 +188,34 @@ function InvoiceEditor({ onPreview, onDownload }: InvoiceEditorProps) {
         <div className="flex justify-between items-center">
           <span className="text-lg font-semibold text-gray-900">Total:</span>
           <span className="text-2xl font-bold text-gray-900">
-            {DEFAULT_CURRENCY} {calculateTotal().toFixed(2)}
+            {formatCurrency(calculateTotal())}
           </span>
         </div>
       </div>
 
+      {errors.length > 0 && (
+        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
+          <p className="text-sm font-medium text-red-800 mb-2">Please fix the following errors:</p>
+          <ul className="list-disc list-inside text-sm text-red-700 space-y-1">
+            {errors.map((error, idx) => (
+              <li key={idx}>{error.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row gap-3">
         <button
           type="button"
-          onClick={() => onPreview(getInvoiceData())}
-          className="flex-1 px-6 py-3 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          onClick={handlePreview}
+          className="flex-1 px-6 py-3 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Preview & Print
         </button>
         <button
           type="button"
-          onClick={() => onDownload(getInvoiceData())}
-          className="flex-1 px-6 py-3 bg-green-600 text-white font-medium rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+          onClick={handleDownload}
+          className="flex-1 px-6 py-3 bg-green-600 text-white font-medium rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Download PDF
         </button>

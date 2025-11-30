@@ -1,18 +1,5 @@
-import { DEFAULT_CURRENCY } from '../config'
-
-interface InvoiceItem {
-  description: string
-  quantity: number
-  rate: number
-}
-
-interface InvoiceData {
-  businessName: string
-  clientName: string
-  invoiceNumber: string
-  date: string
-  items: InvoiceItem[]
-}
+import { InvoiceData } from '../types'
+import { formatCurrency, formatDate } from '../utils/format'
 
 interface InvoicePreviewProps {
   data: InvoiceData
@@ -79,11 +66,7 @@ function InvoicePreview({ data, onClose }: InvoicePreviewProps) {
             <div>
               <span className="text-sm font-medium text-gray-600">Date:</span>
               <p className="text-base font-semibold text-gray-900">
-                {new Date(data.date).toLocaleDateString('en-IN', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                })}
+                {formatDate(data.date)}
               </p>
             </div>
           </div>
@@ -107,15 +90,15 @@ function InvoicePreview({ data, onClose }: InvoicePreviewProps) {
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((item, index) => (
-                  <tr key={index} className="border-b border-gray-200">
+                {data.items.map((item) => (
+                  <tr key={item.id} className="border-b border-gray-200">
                     <td className="py-3 px-2 text-gray-900">{item.description || '-'}</td>
                     <td className="py-3 px-2 text-center text-gray-900">{item.quantity}</td>
                     <td className="py-3 px-2 text-right text-gray-900">
-                      {DEFAULT_CURRENCY} {item.rate.toFixed(2)}
+                      {formatCurrency(item.rate)}
                     </td>
                     <td className="py-3 px-2 text-right font-medium text-gray-900">
-                      {DEFAULT_CURRENCY} {(item.quantity * item.rate).toFixed(2)}
+                      {formatCurrency(item.quantity * item.rate)}
                     </td>
                   </tr>
                 ))}
@@ -129,7 +112,7 @@ function InvoicePreview({ data, onClose }: InvoicePreviewProps) {
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-semibold">Total</span>
                   <span className="text-2xl font-bold">
-                    {DEFAULT_CURRENCY} {calculateTotal().toFixed(2)}
+                    {formatCurrency(calculateTotal())}
                   </span>
                 </div>
               </div>
