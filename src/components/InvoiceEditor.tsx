@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import ItemRow from './ItemRow'
 import { InvoiceData, InvoiceItem } from '../types'
 import { formatCurrency } from '../utils/format'
@@ -45,6 +45,23 @@ function InvoiceEditor({
   invoiceData
 }: InvoiceEditorProps) {
   const [errors, setErrors] = useState<{ field: string; message: string }[]>([])
+  const businessNameRef = useRef<HTMLInputElement>(null)
+  const itemsLengthRef = useRef(items.length)
+
+  useEffect(() => {
+    if (items.length > itemsLengthRef.current) {
+      const lastItemId = items[items.length - 1].id
+      const lastItemInput = document.getElementById(`desc-${lastItemId}`)
+      if (lastItemInput) {
+        (lastItemInput as HTMLInputElement).focus()
+      }
+    }
+    itemsLengthRef.current = items.length
+  }, [items])
+
+  useEffect(() => {
+    businessNameRef.current?.focus()
+  }, [])
 
   const handlePreview = () => {
     const validationErrors = validate()
@@ -78,6 +95,7 @@ function InvoiceEditor({
             Your Business Name <span className="text-red-500">*</span>
           </label>
           <input
+            ref={businessNameRef}
             id="businessName"
             type="text"
             value={businessName}
@@ -169,6 +187,7 @@ function InvoiceEditor({
             index={index}
             onChange={(id, field, value) => updateItem(id, field, value)}
             onRemove={(id) => removeItem(id)}
+            canRemove={items.length > 1}
             error={getFieldError(`item-${index}-description`) || 
                    getFieldError(`item-${index}-quantity`) || 
                    getFieldError(`item-${index}-rate`)}
@@ -186,15 +205,24 @@ function InvoiceEditor({
 
       <div className="border-t border-gray-200 pt-4 mb-6">
         <div className="flex justify-between items-center">
-          <span className="text-lg font-semibold text-gray-900">Total:</span>
-          <span className="text-2xl font-bold text-gray-900">
+          <span id="total-label" className="text-lg font-semibold text-gray-900">Total:</span>
+          <span 
+            className="text-2xl font-bold text-gray-900"
+            aria-live="polite"
+            aria-atomic="true"
+            aria-labelledby="total-label"
+          >
             {formatCurrency(calculateTotal())}
           </span>
         </div>
       </div>
 
       {errors.length > 0 && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
+        <div 
+          role="alert" 
+          aria-live="assertive"
+          className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md"
+        >
           <p className="text-sm font-medium text-red-800 mb-2">Please fix the following errors:</p>
           <ul className="list-disc list-inside text-sm text-red-700 space-y-1">
             {errors.map((error, idx) => (

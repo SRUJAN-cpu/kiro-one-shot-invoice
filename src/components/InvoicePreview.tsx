@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { InvoiceData } from '../types'
 import { formatCurrency, formatDate } from '../utils/format'
 
@@ -7,6 +8,12 @@ interface InvoicePreviewProps {
 }
 
 function InvoicePreview({ data, onClose }: InvoicePreviewProps) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    closeButtonRef.current?.focus()
+  }, [])
+
   const calculateTotal = () => {
     return data.items.reduce((sum, item) => sum + (item.quantity * item.rate), 0)
   }
@@ -16,20 +23,28 @@ function InvoicePreview({ data, onClose }: InvoicePreviewProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 print:bg-white print:block print:p-0"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preview-title"
+    >
+      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto print:max-w-none print:max-h-none print:shadow-none print:rounded-none">
         <div className="print:hidden sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
-          <h2 className="text-xl font-bold text-gray-900">Invoice Preview</h2>
+          <h2 id="preview-title" className="text-xl font-bold text-gray-900">Invoice Preview</h2>
           <div className="flex gap-3">
             <button
               onClick={handlePrint}
               className="px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              aria-label="Print invoice"
             >
               Print
             </button>
             <button
+              ref={closeButtonRef}
               onClick={onClose}
               className="px-4 py-2 bg-gray-200 text-gray-700 font-medium rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500"
+              aria-label="Close preview"
             >
               Close
             </button>
