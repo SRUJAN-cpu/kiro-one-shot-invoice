@@ -1,4 +1,4 @@
-# Snap Invoice React
+# One Shot Invoice React
 
 A modern invoice management application built with Vite, React, TypeScript, and Tailwind CSS.
 

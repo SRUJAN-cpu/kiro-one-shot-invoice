@@ -1,6 +1,6 @@
 # Product Overview
 
-Snap Invoice is a modern invoice management application designed for creating and managing invoices.
+One Shot Invoice is a modern invoice management application designed for creating and managing invoices.
 
 ## Key Features
 - Invoice creation and management

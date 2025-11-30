@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "Setting up Snap Invoice development environment..."
+echo "Setting up One Shot Invoice development environment..."
 
 # Install dependencies
 npm install

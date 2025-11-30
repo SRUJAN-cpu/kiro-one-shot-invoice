@@ -1,6 +1,6 @@
 # Kiro Notes
 
-Development notes and context for the Snap Invoice project.
+Development notes and context for the One Shot Invoice project.
 
 ## Initial Setup
 

@@ -1,4 +1,4 @@
-# Acceptance Tests - Snap Invoice
+# Acceptance Tests - One Shot Invoice
 
 ## Invoice Editor Functionality
 
